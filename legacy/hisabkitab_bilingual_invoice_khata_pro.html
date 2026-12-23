@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HisabKitab — Urdu & English Invoice + Khata</title>
+
+  <!-- Google Fonts: Inter (English) & Noto Sans Arabic (Urdu) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- html2pdf.js via CDN for client-side PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Arabic', 'sans-serif'],
+            urdu: ['Noto Sans Arabic', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Typography adaptation based on language direction */
+    html[dir="rtl"] body {
+      font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
+    }
+    html[dir="ltr"] body {
+      font-family: 'Inter', 'Noto Sans Arabic', sans-serif;
+    }
+
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Toast slide-up animation */
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.25s ease-out forwards;
+    }
+
+    /* Clean A4 Print Styles: Print only the live invoice preview */
+    @media print {
+      @page {
+        size: A4;
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #view-invoice {
+        display: block !important;
+      }
+      #invoice-preview-wrapper {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      #invoice-preview {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight" data-i18n="appName">حساب کتاب</h1>
+            <p class="text-[11px] font-medium text-slate-500 hidden sm:block" data-i18n="appTagline">اسمارٹ انوائس اور کھاتہ سسٹم</p>
+          </div>
+        </div>
+
+        <!-- Center Navigation Tabs (Desktop) -->
+        <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+          <button id="nav-tab-invoice" onclick="switchTab('invoice')" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-white text-emerald-700 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span data-i18n="tabInvoice">انوائس بنائیں</span>
+          </button>
+          <button id="nav-tab-khata" onclick="switchTab('khata')" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <span data-i18n="tabKhata">کھاتہ / ریکارڈ</span>
+            <span id="khata-badge-desktop" class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700 font-bold">0</span>
+          </button>
+        </nav>
+
+        <!-- Language Switcher Button -->
+        <div class="flex items-center gap-2">
+          <button id="lang-toggle-btn" onclick="toggleLanguage()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition-all active:scale-95">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+            </svg>
+            <span id="lang-toggle-label">English</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Tabs -->
+      <div class="md:hidden pb-3 flex gap-2">
+        <button id="mobile-tab-invoice" onclick="switchTab('invoice')" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm">
+          <span data-i18n="tabInvoice">انوائس بنائیں</span>
+        </button>
+        <button id="mobile-tab-khata" onclick="switchTab('khata')" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-slate-100 text-slate-700">
+          <span data-i18n="tabKhata">کھاتہ / ریکارڈ</span>
+          <span id="khata-badge-mobile" class="px-2 py-0.5 text-xs rounded-full bg-white text-emerald-700 font-bold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: CREATE INVOICE ==================== -->
+    <section id="view-invoice" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- EDITOR COLUMN -->
+      <div class="no-print lg:col-span-6 space-y-5">
+
+        <!-- New Invoice Header -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900" data-i18n="createInvoiceTitle">نئی انوائس تیار کریں</h2>
+            <p class="text-xs text-slate-500 mt-0.5" data-i18n="createInvoiceSubtitle">تفصیلات درج کریں اور فوری PDF یا واٹس ایپ بل بنائیں</p>
+          </div>
+          <button onclick="resetInvoiceForm(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span data-i18n="btnNewInvoice">نیا بل</span>
+          </button>
+        </div>
+
+        <!-- Card 1: Business Profile & Logo Upload -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span data-i18n="businessDetails">کاروبار / دکان کی تفصیلات اور لوگو</span>
+            </h3>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold" data-i18n="autoSavedBadge">خودکار محفوظ</span>
+          </div>
+
+          <!-- Logo Upload Box -->
+          <div class="mb-4 p-3.5 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="logo-thumb-box" class="w-14 h-14 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
+                <img id="logo-thumb-img" src="" alt="Logo" class="hidden w-full h-full object-contain p-1" />
+                <svg id="logo-thumb-placeholder" class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-800" data-i18n="logoTitle">کاروبار کا لوگو (اختیاری)</p>
+                <p class="text-[11px] text-slate-500" data-i18n="logoHint">PNG یا JPG — انوائس اور PDF پر خودکار نظر آئے گا</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <label for="logo-file-input" class="cursor-pointer px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs">
+                <span data-i18n="btnUploadLogo">لوگو اپ لوڈ کریں</span>
+              </label>
+              <input id="logo-file-input" type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+              <button id="btn-remove-logo" onclick="removeLogo()" class="hidden px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition-all" data-i18n="btnRemoveLogo">ہٹائیں</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelBizName">کاروبار / دکان / فری لانسر کا نام</label>
+              <input id="biz-name" type="text" oninput="handleBusinessChange()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all" data-i18n-placeholder="phBizName" placeholder="مثلاً: المدینہ الیکٹرانکس یا علی ڈیزائن اسٹوڈیو" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelBizPhone">فون نمبر</label>
+              <input id="biz-phone" type="text" dir="ltr" oninput="handleBusinessChange()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-left" placeholder="0300-1234567" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelBizAddress">پتہ / ٹیگ لائن</label>
+              <input id="biz-address" type="text" oninput="handleBusinessChange()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all" data-i18n-placeholder="phBizAddress" placeholder="مین مارکیٹ، لاہور" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Payment Methods (JazzCash, EasyPaisa, Bank Account) -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <button type="button" onclick="togglePaymentAccordion()" class="w-full p-5 flex items-center justify-between text-start hover:bg-slate-50/70 transition-colors">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900" data-i18n="paymentMethodsTitle">ادائیگی کی تفصیلات (JazzCash / EasyPaisa / بینک)</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="paymentMethodsSub">انوائس، PDF اور واٹس ایپ میسج میں خودکار شامل ہوں گی</p>
+              </div>
+            </div>
+            <svg id="payment-chevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="payment-accordion-body" class="px-5 pb-5 space-y-3.5 border-t border-slate-100 pt-4">
+            <!-- JazzCash -->
+            <div class="p-3.5 rounded-xl bg-rose-50/40 border border-rose-200/60">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none mb-2.5">
+                <input id="pay-jc-enabled" type="checkbox" onchange="handlePaymentChange()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                <span class="text-xs font-extrabold text-rose-700">JazzCash</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="pay-jc-title" type="text" oninput="handlePaymentChange()" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30" data-i18n-placeholder="phAccTitle" placeholder="اکاؤنٹ ٹائٹل (نام)" />
+                <input id="pay-jc-number" type="text" dir="ltr" oninput="handlePaymentChange()" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-left focus:outline-none focus:ring-2 focus:ring-emerald-500/30" placeholder="0300-1234567" />
+              </div>
+            </div>
+
+            <!-- EasyPaisa -->
+            <div class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/60">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none mb-2.5">
+                <input id="pay-ep-enabled" type="checkbox" onchange="handlePaymentChange()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                <span class="text-xs font-extrabold text-emerald-700">EasyPaisa</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="pay-ep-title" type="text" oninput="handlePaymentChange()" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30" data-i18n-placeholder="phAccTitle" placeholder="اکاؤنٹ ٹائٹل (نام)" />
+                <input id="pay-ep-number" type="text" dir="ltr" oninput="handlePaymentChange()" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-left focus:outline-none focus:ring-2 focus:ring-emerald-500/30" placeholder="0345-1234567" />
+              </div>
+            </div>
+
+            <!-- Bank Account -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label class="flex items-center gap-2.5 cursor-pointer select-none mb-2.5">
+                <input id="pay-bank-enabled" type="checkbox" onchange="handlePaymentChange()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                <span class="text-xs font-extrabold text-slate-800" data-i18n="bankAccountLabel">بینک اکاؤنٹ (Bank Transfer)</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="pay-bank-name" type="text" oninput="handlePaymentChange()" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30" data-i18n-placeholder="phBankName" placeholder="بینک کا نام (مثلاً: میزان بینک / HBL)" />
+                <input id="pay-bank-title" type="text" oninput="handlePaymentChange()" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30" data-i18n-placeholder="phAccTitle" placeholder="اکاؤنٹ ٹائٹل" />
+                <input id="pay-bank-iban" type="text" dir="ltr" oninput="handlePaymentChange()" class="sm:col-span-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-left focus:outline-none focus:ring-2 focus:ring-emerald-500/30" placeholder="Account # or IBAN (PK00MEZN000...)" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Client & Invoice Info -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span data-i18n="clientInvoiceInfo">کلائنٹ اور انوائس کی معلومات</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelInvoiceNo">انوائس نمبر</label>
+              <input id="inv-number" type="text" dir="ltr" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-left" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelCurrency">کرنسی</label>
+              <select id="inv-currency" onchange="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                <option value="PKR">PKR (Rs.) — پاکستانی روپیہ</option>
+                <option value="USD">USD ($) — US Dollar</option>
+                <option value="AED">AED — UAE Dirham</option>
+                <option value="SAR">SAR — Saudi Riyal</option>
+                <option value="GBP">GBP (£) — British Pound</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelDate">انوائس کی تاریخ</label>
+              <input id="inv-date" type="date" dir="ltr" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-left" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelDueDate">آخری تاریخ (Due Date)</label>
+              <input id="inv-due-date" type="date" dir="ltr" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-left" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelClientName">کلائنٹ / گاہک کا نام</label>
+              <input id="client-name" type="text" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" data-i18n-placeholder="phClientName" placeholder="گاہک کا نام لکھیں" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelClientPhone">واٹس ایپ نمبر (+92 کے ساتھ)</label>
+              <input id="client-phone" type="text" dir="ltr" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-left" placeholder="923001234567" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelClientAddress">کلائنٹ کا پتہ یا نوٹ (اختیاری)</label>
+              <input id="client-address" type="text" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" data-i18n-placeholder="phClientAddress" placeholder="مثلاً: گلبرگ، لاہور" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Line Items -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span data-i18n="itemsTitle">اشیاء / سروسز کی تفصیل</span>
+            </h3>
+            <button onclick="addItemRow()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-all flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span data-i18n="btnAddItem">آئٹم شامل کریں</span>
+            </button>
+          </div>
+
+          <div id="items-container" class="space-y-3">
+            <!-- Dynamic item rows rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Card 5: Totals, Footer Note & Actions -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span data-i18n="totalsPaymentTitle">حساب اور ادائیگی</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelDiscount">رعایت / ڈسکاؤنٹ</label>
+              <div class="flex rounded-xl border border-slate-200 overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500/30 focus-within:border-emerald-500">
+                <input id="inv-discount" type="number" min="0" step="any" value="0" dir="ltr" oninput="updatePreview()" class="w-full px-3 py-2.5 text-sm text-left focus:outline-none" />
+                <select id="inv-discount-type" onchange="updatePreview()" class="bg-slate-100 px-2 text-xs font-bold text-slate-700 border-s border-slate-200 focus:outline-none">
+                  <option value="fixed">Rs/$</option>
+                  <option value="percent">%</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelTax">ٹیکس / GST (%)</label>
+              <input id="inv-tax" type="number" min="0" max="100" step="any" value="0" dir="ltr" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelPaid">وصول شدہ رقم (Paid)</label>
+              <input id="inv-paid" type="number" min="0" step="any" value="0" dir="ltr" oninput="updatePreview()" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3.5 py-2.5 text-sm font-semibold text-emerald-900 text-left focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="labelFooterNote">فوٹر نوٹ / شکریہ کا پیغام (اختیاری)</label>
+              <input id="inv-note" type="text" oninput="updatePreview()" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" data-i18n-placeholder="phFooterNote" placeholder="آپ کے اعتماد کا شکریہ! براہ کرم وقت پر ادائیگی کریں۔" />
+            </div>
+          </div>
+
+          <!-- Primary Action Buttons -->
+          <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="saveToKhata()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm shadow-emerald-600/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+              </svg>
+              <span data-i18n="btnSaveKhata">کھاتہ میں محفوظ کریں</span>
+            </button>
+
+            <button onclick="sendCurrentOnWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-bold shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+              </svg>
+              <span data-i18n="btnSendWhatsApp">واٹس ایپ پر بھیجیں</span>
+            </button>
+
+            <button onclick="downloadPDF()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span data-i18n="btnDownloadPDF">PDF ڈاؤن لوڈ کریں</span>
+            </button>
+
+            <button onclick="window.print()" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              <span data-i18n="btnPrint">پرنٹ کریں</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE PRINTABLE A4 INVOICE PREVIEW COLUMN -->
+      <div id="invoice-preview-wrapper" class="lg:col-span-6 lg:sticky lg:top-24">
+        <div class="no-print flex items-center justify-between mb-2.5 px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500" data-i18n="livePreviewLabel">لائیو انوائس پری ویو</span>
+          <span id="preview-status-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">بقایا / Pending</span>
+        </div>
+
+        <!-- Printable Invoice Card -->
+        <div id="invoice-preview" class="bg-white rounded-2xl border border-slate-200 shadow-lg shadow-slate-200/60 p-6 sm:p-8">
+          <!-- Invoice Top Header -->
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b-2 border-emerald-600">
+            <div class="flex items-start gap-3.5">
+              <!-- Business Logo in Preview -->
+              <img id="prev-biz-logo" src="" alt="Business Logo" class="hidden w-16 h-16 object-contain rounded-xl border border-slate-100 bg-white shrink-0" />
+              <div>
+                <h2 id="prev-biz-name" class="text-2xl font-extrabold text-slate-900 leading-tight">حساب کتاب اسٹور</h2>
+                <p id="prev-biz-address" class="text-xs text-slate-500 mt-1">مین مارکیٹ، لاہور</p>
+                <p id="prev-biz-phone" class="text-xs text-slate-600 font-medium mt-0.5" dir="ltr">0300-1234567</p>
+              </div>
+            </div>
+            <div class="sm:text-end shrink-0">
+              <span class="inline-block px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-extrabold tracking-wide uppercase" data-i18n="invoiceWord">انوائس / INVOICE</span>
+              <div class="mt-2 space-y-0.5">
+                <p class="text-sm font-bold text-slate-800" id="prev-inv-number" dir="ltr">INV-1003</p>
+                <p class="text-xs text-slate-500">
+                  <span data-i18n="previewDateLabel">تاریخ:</span>
+                  <span id="prev-inv-date" class="font-medium text-slate-700" dir="ltr"></span>
+                </p>
+                <p id="prev-due-date-row" class="text-xs text-slate-500 hidden">
+                  <span data-i18n="previewDueDateLabel">آخری تاریخ:</span>
+                  <span id="prev-inv-due-date" class="font-semibold text-rose-600" dir="ltr"></span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bill To Section -->
+          <div class="py-4 flex flex-col sm:flex-row justify-between gap-3 bg-slate-50/80 rounded-xl px-4 my-5 border border-slate-100">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400" data-i18n="billToLabel">بل بنام (Bill To)</p>
+              <p id="prev-client-name" class="text-base font-bold text-slate-900 mt-0.5">—</p>
+              <p id="prev-client-phone" class="text-xs text-slate-500 mt-0.5" dir="ltr">—</p>
+              <p id="prev-client-address" class="text-xs text-slate-500 mt-0.5 hidden"></p>
+            </div>
+            <div class="sm:text-end flex flex-col justify-center">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400" data-i18n="balanceDueLabel">بقایا رقم (Balance Due)</p>
+              <p id="prev-header-due" class="text-xl font-extrabold text-emerald-700 mt-0.5" dir="ltr">PKR 0</p>
+            </div>
+          </div>
+
+          <!-- Items Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                  <th class="py-2.5 text-start font-bold" data-i18n="colItem">تفصیل</th>
+                  <th class="py-2.5 text-center font-bold w-16" data-i18n="colQty">تعداد</th>
+                  <th class="py-2.5 text-end font-bold w-24" data-i18n="colRate">ریٹ</th>
+                  <th class="py-2.5 text-end font-bold w-28" data-i18n="colTotal">رقم</th>
+                </tr>
+              </thead>
+              <tbody id="prev-items-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Totals Breakdown -->
+          <div class="mt-6 pt-4 border-t border-slate-200 flex justify-end">
+            <div class="w-full sm:w-64 space-y-2 text-sm">
+              <div class="flex justify-between text-slate-600">
+                <span data-i18n="subtotalLabel">ذیلی کل (Subtotal)</span>
+                <span id="prev-subtotal" class="font-semibold" dir="ltr">0</span>
+              </div>
+              <div id="prev-discount-row" class="flex justify-between text-slate-600 hidden">
+                <span id="prev-discount-label" data-i18n="discountLabel">رعایت (Discount)</span>
+                <span id="prev-discount" class="font-semibold text-rose-600" dir="ltr">-0</span>
+              </div>
+              <div id="prev-tax-row" class="flex justify-between text-slate-600 hidden">
+                <span id="prev-tax-label">ٹیکس</span>
+                <span id="prev-tax" class="font-semibold" dir="ltr">+0</span>
+              </div>
+              <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                <span data-i18n="grandTotalLabel">کل رقم (Grand Total)</span>
+                <span id="prev-grand-total" dir="ltr">0</span>
+              </div>
+              <div class="flex justify-between text-emerald-700 font-semibold">
+                <span data-i18n="paidAmountLabel">وصول شدہ (Paid)</span>
+                <span id="prev-paid" dir="ltr">0</span>
+              </div>
+              <div class="flex justify-between text-base font-extrabold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200/70">
+                <span data-i18n="balanceDueShort">بقایا (Due)</span>
+                <span id="prev-balance-due" dir="ltr">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Details Box (JazzCash / EasyPaisa / Bank) -->
+          <div id="prev-payment-box" class="hidden mt-6 p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
+            <p class="text-xs font-extrabold text-emerald-800 uppercase tracking-wide mb-2.5 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+              <span data-i18n="previewPaymentHeading">ادائیگی کی تفصیلات (Payment Details)</span>
+            </p>
+            <div id="prev-payment-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Footer Note & Branding -->
+          <div class="mt-6 pt-4 border-t border-dashed border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span id="prev-footer-note" data-i18n="thankYouNote">آپ کے اعتماد کا شکریہ!</span>
+            <span class="font-semibold text-slate-400">Powered by HisabKitab</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KHATA / LEDGER ==================== -->
+    <section id="view-khata" class="hidden space-y-6">
+
+      <!-- Summary KPI Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wide" data-i18n="summaryBilled">کل بلنگ (Total Billed)</p>
+            <div id="stat-total-billed" class="mt-1.5 text-xl font-extrabold text-slate-900 space-y-0.5" dir="ltr">PKR 0</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-emerald-200/80 shadow-sm p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-emerald-700 uppercase tracking-wide" data-i18n="summaryReceived">وصول شدہ (Received)</p>
+            <div id="stat-total-received" class="mt-1.5 text-xl font-extrabold text-emerald-700 space-y-0.5" dir="ltr">PKR 0</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-amber-200/80 shadow-sm p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-amber-700 uppercase tracking-wide" data-i18n="summaryPending">کل بقایا / ادھار (Pending)</p>
+            <div id="stat-total-pending" class="mt-1.5 text-xl font-extrabold text-amber-600 space-y-0.5" dir="ltr">PKR 0</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <input id="khata-search" type="text" oninput="renderKhataTable()" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" data-i18n-placeholder="phSearchKhata" placeholder="کلائنٹ کا نام یا انوائس نمبر تلاش کریں..." />
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="setKhataFilter('all')" id="filter-all" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition-all" data-i18n="filterAll">سب</button>
+          <button onclick="setKhataFilter('pending')" id="filter-pending" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all" data-i18n="filterPending">بقایا (Pending)</button>
+          <button onclick="setKhataFilter('paid')" id="filter-paid" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all" data-i18n="filterPaid">ادا شدہ (Paid)</button>
+        </div>
+      </div>
+
+      <!-- Ledger Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-start">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+              <tr>
+                <th class="px-5 py-3.5 text-start" data-i18n="thInvoice">انوائس / تاریخ</th>
+                <th class="px-5 py-3.5 text-start" data-i18n="thClient">کلائنٹ</th>
+                <th class="px-5 py-3.5 text-end" data-i18n="thTotal">کل رقم</th>
+                <th class="px-5 py-3.5 text-end" data-i18n="thPaid">وصولی</th>
+                <th class="px-5 py-3.5 text-end" data-i18n="thDue">بقایا</th>
+                <th class="px-5 py-3.5 text-center" data-i18n="thStatus">اسٹیٹس</th>
+                <th class="px-5 py-3.5 text-center" data-i18n="thActions">ایکشنز</th>
+              </tr>
+            </thead>
+            <tbody id="khata-tbody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="khata-empty-state" class="hidden py-12 text-center">
+          <p class="text-slate-400 text-sm font-medium" data-i18n="emptyKhata">کوئی ریکارڈ نہیں ملا۔ نئی انوائس بنا کر کھاتہ میں محفوظ کریں۔</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== CUSTOM DELETE MODAL ==================== -->
+  <div id="delete-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900" data-i18n="deleteModalTitle">ریکارڈ حذف کریں؟</h3>
+      <p class="text-sm text-slate-500 mt-1.5" data-i18n="deleteModalDesc">کیا آپ واقعی اس انوائس کو کھاتہ سے مستقل طور پر ختم کرنا چاہتے ہیں؟</p>
+      <div class="mt-5 flex items-center justify-end gap-2.5">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-all" data-i18n="btnCancel">منسوخ کریں</button>
+        <button onclick="confirmDeleteRecord()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-all" data-i18n="btnConfirmDelete">جی ہاں، حذف کریں</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="no-print fixed bottom-5 inset-x-4 sm:inset-x-auto sm:end-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. TRANSLATIONS DICTIONARY (URDU & ENGLISH)
+    // =========================================================================
+    const i18n = {
+      ur: {
+        appName: 'حساب کتاب',
+        appTagline: 'اسمارٹ انوائس اور کھاتہ سسٹم',
+        tabInvoice: 'انوائس بنائیں',
+        tabKhata: 'کھاتہ / ریکارڈ',
+        langSwitchLabel: 'English',
+        createInvoiceTitle: 'نئی انوائس تیار کریں',
+        createInvoiceSubtitle: 'تفصیلات درج کریں اور فوری PDF یا واٹس ایپ بل بنائیں',
+        btnNewInvoice: 'نیا بل',
+        businessDetails: 'کاروبار / دکان کی تفصیلات اور لوگو',
+        autoSavedBadge: 'خودکار محفوظ',
+        logoTitle: 'کاروبار کا لوگو (اختیاری)',
+        logoHint: 'PNG یا JPG — انوائس اور PDF پر خودکار نظر آئے گا',
+        btnUploadLogo: 'لوگو اپ لوڈ کریں',
+        btnRemoveLogo: 'ہٹائیں',
+        labelBizName: 'کاروبار / دکان / فری لانسر کا نام',
+        phBizName: 'مثلاً: المدینہ الیکٹرانکس یا علی ڈیزائن اسٹوڈیو',
+        labelBizPhone: 'فون نمبر',
+        labelBizAddress: 'پتہ / ٹیگ لائن',
+        phBizAddress: 'مین مارکیٹ، لاہور',
+        paymentMethodsTitle: 'ادائیگی کی تفصیلات (JazzCash / EasyPaisa / بینک)',
+        paymentMethodsSub: 'انوائس، PDF اور واٹس ایپ میسج میں خودکار شامل ہوں گی',
+        phAccTitle: 'اکاؤنٹ ٹائٹل (نام)',
+        bankAccountLabel: 'بینک اکاؤنٹ (Bank Transfer)',
+        phBankName: 'بینک کا نام (مثلاً: میزان بینک / HBL)',
+        clientInvoiceInfo: 'کلائنٹ اور انوائس کی معلومات',
+        labelInvoiceNo: 'انوائس نمبر',
+        labelCurrency: 'کرنسی',
+        labelDate: 'انوائس کی تاریخ',
+        labelDueDate: 'آخری تاریخ (Due Date)',
+        labelClientName: 'کلائنٹ / گاہک کا نام',
+        phClientName: 'گاہک کا نام لکھیں',
+        labelClientPhone: 'واٹس ایپ نمبر (+92 کے ساتھ)',
+        labelClientAddress: 'کلائنٹ کا پتہ یا نوٹ (اختیاری)',
+        phClientAddress: 'مثلاً: گلبرگ، لاہور',
+        itemsTitle: 'اشیاء / سروسز کی تفصیل',
+        btnAddItem: 'آئٹم شامل کریں',
+        phItemDesc: 'آئٹم یا سروس کا نام',
+        phQty: 'تعداد',
+        phRate: 'ریٹ',
+        totalsPaymentTitle: 'حساب اور ادائیگی',
+        labelDiscount: 'رعایت / ڈسکاؤنٹ',
+        labelTax: 'ٹیکس / GST (%)',
+        labelPaid: 'وصول شدہ رقم (Paid)',
+        labelFooterNote: 'فوٹر نوٹ / شکریہ کا پیغام (اختیاری)',
+        phFooterNote: 'آپ کے اعتماد کا شکریہ! براہ کرم وقت پر ادائیگی کریں۔',
+        btnSaveKhata: 'کھاتہ میں محفوظ کریں',
+        btnSendWhatsApp: 'واٹس ایپ پر بھیجیں',
+        btnDownloadPDF: 'PDF ڈاؤن لوڈ کریں',
+        btnPrint: 'پرنٹ کریں',
+        livePreviewLabel: 'لائیو انوائس پری ویو',
+        invoiceWord: 'انوائس / INVOICE',
+        previewDateLabel: 'تاریخ:',
+        previewDueDateLabel: 'آخری تاریخ:',
+        billToLabel: 'بل بنام (Bill To)',
+        balanceDueLabel: 'بقایا رقم (Balance Due)',
+        colItem: 'تفصیل',
+        colQty: 'تعداد',
+        colRate: 'ریٹ',
+        colTotal: 'رقم',
+        subtotalLabel: 'ذیلی کل (Subtotal)',
+        discountLabel: 'رعایت (Discount)',
+        taxLabel: 'ٹیکس',
+        grandTotalLabel: 'کل رقم (Grand Total)',
+        paidAmountLabel: 'وصول شدہ (Paid)',
+        balanceDueShort: 'بقایا (Due)',
+        previewPaymentHeading: 'ادائیگی کی تفصیلات (Payment Details)',
+        thankYouNote: 'آپ کے اعتماد کا شکریہ!',
+        statusPaid: 'ادا شدہ',
+        statusPartial: 'جزوی ادا شدہ',
+        statusUnpaid: 'بقایا / ادھار',
+        summaryBilled: 'کل بلنگ (Total Billed)',
+        summaryReceived: 'وصول شدہ (Received)',
+        summaryPending: 'کل بقایا / ادھار (Pending)',
+        phSearchKhata: 'کلائنٹ کا نام یا انوائس نمبر تلاش کریں...',
+        filterAll: 'سب',
+        filterPending: 'بقایا (Pending)',
+        filterPaid: 'ادا شدہ (Paid)',
+        thInvoice: 'انوائس / تاریخ',
+        thClient: 'کلائنٹ',
+        thTotal: 'کل رقم',
+        thPaid: 'وصولی',
+        thDue: 'بقایا',
+        thStatus: 'اسٹیٹس',
+        thActions: 'ایکشنز',
+        emptyKhata: 'کوئی ریکارڈ نہیں ملا۔ نئی انوائس بنا کر کھاتہ میں محفوظ کریں۔',
+        btnMarkPaid: 'ادا ہو گیا',
+        btnReminder: 'ریمائنڈر',
+        btnView: 'دیکھیں',
+        btnDelete: 'حذف',
+        deleteModalTitle: 'ریکارڈ حذف کریں؟',
+        deleteModalDesc: 'کیا آپ واقعی اس انوائس کو کھاتہ سے مستقل طور پر ختم کرنا چاہتے ہیں؟',
+        btnCancel: 'منسوخ کریں',
+        btnConfirmDelete: 'جی ہاں، حذف کریں',
+        toastSaved: 'انوائس کھاتہ میں محفوظ ہو گئی!',
+        toastMarkedPaid: 'ادائیگی مکمل کے طور پر اپڈیٹ کر دی گئی!',
+        toastDeleted: 'ریکارڈ کھاتہ سے حذف کر دیا گیا۔',
+        toastPDF: 'PDF فائل تیار ہو رہی ہے...',
+        toastLoaded: 'انوائس ایڈیٹر میں لوڈ ہو گئی۔',
+        toastLogoSaved: 'لوگو کامیابی سے محفوظ ہو گیا!',
+        toastLogoRemoved: 'لوگو ہٹا دیا گیا۔',
+        toastNeedClient: 'براہ کرم پہلے کلائنٹ کا نام درج کریں۔',
+        toastNeedPhone: 'واٹس ایپ کے لیے کلائنٹ کا نمبر درج کریں۔',
+        defaultBizName: 'میرا کاروبار'
+      },
+      en: {
+        appName: 'HisabKitab',
+        appTagline: 'Smart Invoice & Khata Ledger',
+        tabInvoice: 'Create Invoice',
+        tabKhata: 'Khata / Ledger',
+        langSwitchLabel: 'اردو',
+        createInvoiceTitle: 'Create New Invoice',
+        createInvoiceSubtitle: 'Fill in details to generate instant PDF or WhatsApp bill',
+        btnNewInvoice: 'New Bill',
+        businessDetails: 'Business Profile & Logo',
+        autoSavedBadge: 'Auto-saved',
+        logoTitle: 'Business Logo (Optional)',
+        logoHint: 'PNG or JPG — appears on invoice & PDF automatically',
+        btnUploadLogo: 'Upload Logo',
+        btnRemoveLogo: 'Remove',
+        labelBizName: 'Business / Shop / Freelancer Name',
+        phBizName: 'e.g. Al-Madina Electronics or Ali Design Studio',
+        labelBizPhone: 'Phone Number',
+        labelBizAddress: 'Address / Tagline',
+        phBizAddress: 'Main Market, Lahore',
+        paymentMethodsTitle: 'Payment Details (JazzCash / EasyPaisa / Bank)',
+        paymentMethodsSub: 'Automatically included in Invoice, PDF & WhatsApp messages',
+        phAccTitle: 'Account Title',
+        bankAccountLabel: 'Bank Account (Bank Transfer)',
+        phBankName: 'Bank Name (e.g. Meezan Bank / HBL)',
+        clientInvoiceInfo: 'Client & Invoice Information',
+        labelInvoiceNo: 'Invoice #',
+        labelCurrency: 'Currency',
+        labelDate: 'Invoice Date',
+        labelDueDate: 'Due Date',
+        labelClientName: 'Client / Customer Name',
+        phClientName: 'Enter client name',
+        labelClientPhone: 'WhatsApp Number (with +92)',
+        labelClientAddress: 'Client Address / Note (Optional)',
+        phClientAddress: 'e.g. Gulberg, Lahore',
+        itemsTitle: 'Items / Services',
+        btnAddItem: 'Add Item',
+        phItemDesc: 'Item or service description',
+        phQty: 'Qty',
+        phRate: 'Rate',
+        totalsPaymentTitle: 'Totals & Payment',
+        labelDiscount: 'Discount',
+        labelTax: 'Tax / GST (%)',
+        labelPaid: 'Amount Paid / Received',
+        labelFooterNote: 'Footer Note / Thank You Message (Optional)',
+        phFooterNote: 'Thank you for your business! Kindly pay on time.',
+        btnSaveKhata: 'Save to Khata',
+        btnSendWhatsApp: 'Send on WhatsApp',
+        btnDownloadPDF: 'Download PDF',
+        btnPrint: 'Print',
+        livePreviewLabel: 'Live Invoice Preview',
+        invoiceWord: 'INVOICE',
+        previewDateLabel: 'Date:',
+        previewDueDateLabel: 'Due Date:',
+        billToLabel: 'Bill To',
+        balanceDueLabel: 'Balance Due',
+        colItem: 'Description',
+        colQty: 'Qty',
+        colRate: 'Rate',
+        colTotal: 'Amount',
+        subtotalLabel: 'Subtotal',
+        discountLabel: 'Discount',
+        taxLabel: 'Tax',
+        grandTotalLabel: 'Grand Total',
+        paidAmountLabel: 'Paid Amount',
+        balanceDueShort: 'Balance Due',
+        previewPaymentHeading: 'Payment Details',
+        thankYouNote: 'Thank you for your business!',
+        statusPaid: 'Paid',
+        statusPartial: 'Partial',
+        statusUnpaid: 'Unpaid',
+        summaryBilled: 'Total Billed',
+        summaryReceived: 'Total Received',
+        summaryPending: 'Total Pending / Udhaar',
+        phSearchKhata: 'Search by client name or invoice #...',
+        filterAll: 'All',
+        filterPending: 'Pending',
+        filterPaid: 'Paid',
+        thInvoice: 'Invoice / Date',
+        thClient: 'Client',
+        thTotal: 'Total',
+        thPaid: 'Paid',
+        thDue: 'Balance Due',
+        thStatus: 'Status',
+        thActions: 'Actions',
+        emptyKhata: 'No records found. Create an invoice and save it to your Khata.',
+        btnMarkPaid: 'Mark Paid',
+        btnReminder: 'Remind',
+        btnView: 'View',
+        btnDelete: 'Delete',
+        deleteModalTitle: 'Delete Record?',
+        deleteModalDesc: 'Are you sure you want to permanently remove this invoice from your Khata?',
+        btnCancel: 'Cancel',
+        btnConfirmDelete: 'Yes, Delete',
+        toastSaved: 'Invoice saved to Khata!',
+        toastMarkedPaid: 'Marked as Paid successfully!',
+        toastDeleted: 'Record deleted from Khata.',
+        toastPDF: 'Generating PDF file...',
+        toastLoaded: 'Invoice loaded into editor.',
+        toastLogoSaved: 'Logo saved successfully!',
+        toastLogoRemoved: 'Logo removed.',
+        toastNeedClient: 'Please enter the client name first.',
+        toastNeedPhone: 'Please enter a valid client WhatsApp number.',
+        defaultBizName: 'My Business'
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      BUSINESS: 'hk_business_info_v2',
+      LOGO: 'hk_business_logo_v2',
+      PAYMENT: 'hk_payment_methods_v2',
+      KHATA: 'hk_khata_records_v2',
+      LANG: 'hk_app_lang_v2'
+    };
+
+    let currentLang = localStorage.getItem(STORAGE_KEYS.LANG) || 'ur';
+    let currentTab = 'invoice';
+    let khataFilter = 'all';
+    let khataRecords = [];
+    let currentItems = [];
+    let businessLogoBase64 = '';
+    let paymentConfig = {
+      jc: { enabled: true, title: '', number: '' },
+      ep: { enabled: false, title: '', number: '' },
+      bank: { enabled: false, bankName: '', title: '', iban: '' }
+    };
+    let pendingDeleteId = null;
+
+    // =========================================================================
+    // 3. INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadBusinessInfo();
+      loadBusinessLogo();
+      loadPaymentMethods();
+      loadKhataRecords();
+      applyLanguage(currentLang);
+      resetInvoiceForm(false);
+      renderKhataTable();
+    });
+
+    function loadBusinessInfo() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.BUSINESS));
+        if (saved) {
+          document.getElementById('biz-name').value = saved.name || '';
+          document.getElementById('biz-phone').value = saved.phone || '';
+          document.getElementById('biz-address').value = saved.address || '';
+        } else {
+          document.getElementById('biz-name').value = 'المدینہ ٹریڈرز / Al-Madina Traders';
+          document.getElementById('biz-phone').value = '0300-1234567';
+          document.getElementById('biz-address').value = 'شاہ عالم مارکیٹ، لاہور';
+        }
+      } catch (e) {
+        console.error('Error loading business info:', e);
+      }
+    }
+
+    function handleBusinessChange() {
+      const info = {
+        name: document.getElementById('biz-name').value.trim(),
+        phone: document.getElementById('biz-phone').value.trim(),
+        address: document.getElementById('biz-address').value.trim()
+      };
+      localStorage.setItem(STORAGE_KEYS.BUSINESS, JSON.stringify(info));
+      updatePreview();
+    }
+
+    // =========================================================================
+    // 4. LOGO UPLOAD WITH CANVAS RESIZE/COMPRESSION
+    // =========================================================================
+    function loadBusinessLogo() {
+      businessLogoBase64 = localStorage.getItem(STORAGE_KEYS.LOGO) || '';
+      renderLogoUI();
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          // Resize safely to max 240px to keep localStorage lightweight
+          const maxDim = 240;
+          let width = img.width;
+          let height = img.height;
+          if (width > height && width > maxDim) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else if (height > maxDim) {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          businessLogoBase64 = canvas.toDataURL('image/png', 0.9);
+          try {
+            localStorage.setItem(STORAGE_KEYS.LOGO, businessLogoBase64);
+            renderLogoUI();
+            showToast(i18n[currentLang].toastLogoSaved, 'success');
+          } catch (err) {
+            console.error('Logo storage error:', err);
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeLogo() {
+      businessLogoBase64 = '';
+      localStorage.removeItem(STORAGE_KEYS.LOGO);
+      renderLogoUI();
+      showToast(i18n[currentLang].toastLogoRemoved, 'info');
+    }
+
+    function renderLogoUI() {
+      const thumbImg = document.getElementById('logo-thumb-img');
+      const thumbPh = document.getElementById('logo-thumb-placeholder');
+      const removeBtn = document.getElementById('btn-remove-logo');
+      const prevLogo = document.getElementById('prev-biz-logo');
+
+      if (businessLogoBase64) {
+        thumbImg.src = businessLogoBase64;
+        thumbImg.classList.remove('hidden');
+        thumbPh.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+
+        prevLogo.src = businessLogoBase64;
+        prevLogo.classList.remove('hidden');
+      } else {
+        thumbImg.src = '';
+        thumbImg.classList.add('hidden');
+        thumbPh.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+
+        prevLogo.src = '';
+        prevLogo.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 5. PAYMENT METHODS (JAZZCASH, EASYPAISA, BANK)
+    // =========================================================================
+    function togglePaymentAccordion() {
+      const body = document.getElementById('payment-accordion-body');
+      const chevron = document.getElementById('payment-chevron');
+      body.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    function loadPaymentMethods() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PAYMENT));
+        if (saved) {
+          paymentConfig = saved;
+        }
+      } catch (e) {
+        console.error('Error loading payment methods:', e);
+      }
+
+      document.getElementById('pay-jc-enabled').checked = !!paymentConfig.jc?.enabled;
+      document.getElementById('pay-jc-title').value = paymentConfig.jc?.title || '';
+      document.getElementById('pay-jc-number').value = paymentConfig.jc?.number || '';
+
+      document.getElementById('pay-ep-enabled').checked = !!paymentConfig.ep?.enabled;
+      document.getElementById('pay-ep-title').value = paymentConfig.ep?.title || '';
+      document.getElementById('pay-ep-number').value = paymentConfig.ep?.number || '';
+
+      document.getElementById('pay-bank-enabled').checked = !!paymentConfig.bank?.enabled;
+      document.getElementById('pay-bank-name').value = paymentConfig.bank?.bankName || '';
+      document.getElementById('pay-bank-title').value = paymentConfig.bank?.title || '';
+      document.getElementById('pay-bank-iban').value = paymentConfig.bank?.iban || '';
+    }
+
+    function handlePaymentChange() {
+      paymentConfig = {
+        jc: {
+          enabled: document.getElementById('pay-jc-enabled').checked,
+          title: document.getElementById('pay-jc-title').value.trim(),
+          number: document.getElementById('pay-jc-number').value.trim()
+        },
+        ep: {
+          enabled: document.getElementById('pay-ep-enabled').checked,
+          title: document.getElementById('pay-ep-title').value.trim(),
+          number: document.getElementById('pay-ep-number').value.trim()
+        },
+        bank: {
+          enabled: document.getElementById('pay-bank-enabled').checked,
+          bankName: document.getElementById('pay-bank-name').value.trim(),
+          title: document.getElementById('pay-bank-title').value.trim(),
+          iban: document.getElementById('pay-bank-iban').value.trim()
+        }
+      };
+      localStorage.setItem(STORAGE_KEYS.PAYMENT, JSON.stringify(paymentConfig));
+      updatePreview();
+    }
+
+    function getActivePaymentLinesForWhatsApp() {
+      const lines = [];
+      if (paymentConfig.jc?.enabled && (paymentConfig.jc.number || paymentConfig.jc.title)) {
+        lines.push(`• *JazzCash:* ${paymentConfig.jc.number}${paymentConfig.jc.title ? ' (' + paymentConfig.jc.title + ')' : ''}`);
+      }
+      if (paymentConfig.ep?.enabled && (paymentConfig.ep.number || paymentConfig.ep.title)) {
+        lines.push(`• *EasyPaisa:* ${paymentConfig.ep.number}${paymentConfig.ep.title ? ' (' + paymentConfig.ep.title + ')' : ''}`);
+      }
+      if (paymentConfig.bank?.enabled && (paymentConfig.bank.iban || paymentConfig.bank.bankName)) {
+        lines.push(`• *${paymentConfig.bank.bankName || 'Bank'}:* ${paymentConfig.bank.iban}${paymentConfig.bank.title ? ' (' + paymentConfig.bank.title + ')' : ''}`);
+      }
+      if (lines.length === 0) return '';
+      const heading = currentLang === 'ur' ? '\n💳 *ادائیگی کی تفصیلات:*\n' : '\n💳 *Payment Details:*\n';
+      return heading + lines.join('\n') + '\n';
+    }
+
+    // =========================================================================
+    // 6. KHATA STORAGE & BILINGUAL ENGINE
+    // =========================================================================
+    function loadKhataRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.KHATA);
+        if (raw === null) {
+          const today = new Date().toISOString().split('T')[0];
+          khataRecords = [
+            {
+              id: 'sample-1',
+              invoiceNumber: 'INV-1001',
+              date: today,
+              dueDate: '',
+              clientName: 'احمد الیکٹرانکس (Ahmad Electronics)',
+              clientPhone: '923001122334',
+              clientAddress: 'ہال روڈ، لاہور',
+              currency: 'PKR',
+              items: [
+                { desc: 'LED Bulbs Pack (20 pcs)', qty: 2, rate: 4500 },
+                { desc: 'Inverter UPS Installation', qty: 1, rate: 16000 }
+              ],
+              discount: 0,
+              discountType: 'fixed',
+              taxPercent: 0,
+              subtotal: 25000,
+              grandTotal: 25000,
+              paid: 10000,
+              balanceDue: 15000,
+              note: '',
+              status: 'partial'
+            },
+            {
+              id: 'sample-2',
+              invoiceNumber: 'INV-1002',
+              date: today,
+              dueDate: '',
+              clientName: 'Sarah Jenkins (UK Client)',
+              clientPhone: '447700900123',
+              clientAddress: 'London, UK',
+              currency: 'USD',
+              items: [
+                { desc: 'Landing Page UI/UX Design', qty: 1, rate: 300 },
+                { desc: 'Responsive HTML/Tailwind Coding', qty: 1, rate: 150 }
+              ],
+              discount: 0,
+              discountType: 'fixed',
+              taxPercent: 0,
+              subtotal: 450,
+              grandTotal: 450,
+              paid: 450,
+              balanceDue: 0,
+              note: '',
+              status: 'paid'
+            }
+          ];
+          persistKhataRecords();
+        } else {
+          khataRecords = JSON.parse(raw) || [];
+        }
+      } catch (e) {
+        console.error('Error loading Khata:', e);
+        khataRecords = [];
+      }
+      updateKhataBadges();
+    }
+
+    function persistKhataRecords() {
+      localStorage.setItem(STORAGE_KEYS.KHATA, JSON.stringify(khataRecords));
+      updateKhataBadges();
+    }
+
+    function updateKhataBadges() {
+      const count = khataRecords.length;
+      document.getElementById('khata-badge-desktop').textContent = count;
+      document.getElementById('khata-badge-mobile').textContent = count;
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ur' ? 'en' : 'ur';
+      localStorage.setItem(STORAGE_KEYS.LANG, currentLang);
+      applyLanguage(currentLang);
+    }
+
+    function applyLanguage(lang) {
+      const dict = i18n[lang];
+      const htmlEl = document.documentElement;
+      htmlEl.setAttribute('lang', lang);
+      htmlEl.setAttribute('dir', lang === 'ur' ? 'rtl' : 'ltr');
+
+      document.getElementById('lang-toggle-label').textContent = dict.langSwitchLabel;
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (dict[key]) el.setAttribute('placeholder', dict[key]);
+      });
+
+      renderItemRows();
+      updatePreview();
+      renderKhataTable();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      const invoiceView = document.getElementById('view-invoice');
+      const khataView = document.getElementById('view-khata');
+
+      const dInv = document.getElementById('nav-tab-invoice');
+      const dKha = document.getElementById('nav-tab-khata');
+      const mInv = document.getElementById('mobile-tab-invoice');
+      const mKha = document.getElementById('mobile-tab-khata');
+
+      if (tab === 'invoice') {
+        invoiceView.classList.remove('hidden');
+        khataView.classList.add('hidden');
+        dInv.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-white text-emerald-700 shadow-sm';
+        dKha.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900';
+        mInv.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm';
+        mKha.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-slate-100 text-slate-700';
+      } else {
+        invoiceView.classList.add('hidden');
+        khataView.classList.remove('hidden');
+        dKha.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-white text-emerald-700 shadow-sm';
+        dInv.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900';
+        mKha.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm';
+        mInv.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-slate-100 text-slate-700';
+        renderKhataTable();
+      }
+    }
+
+    // =========================================================================
+    // 7. INVOICE BUILDER & LIVE PREVIEW
+    // =========================================================================
+    function generateNextInvoiceNumber() {
+      let maxNum = 1000;
+      khataRecords.forEach((rec) => {
+        const match = String(rec.invoiceNumber || '').match(/(\d+)$/);
+        if (match) {
+          const n = parseInt(match[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return `INV-${maxNum + 1}`;
+    }
+
+    function resetInvoiceForm(showNotification = false) {
+      document.getElementById('inv-number').value = generateNextInvoiceNumber();
+      document.getElementById('inv-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('inv-due-date').value = '';
+      document.getElementById('client-name').value = '';
+      document.getElementById('client-phone').value = '';
+      document.getElementById('client-address').value = '';
+      document.getElementById('inv-currency').value = 'PKR';
+      document.getElementById('inv-discount').value = 0;
+      document.getElementById('inv-discount-type').value = 'fixed';
+      document.getElementById('inv-tax').value = 0;
+      document.getElementById('inv-paid').value = 0;
+      document.getElementById('inv-note').value = '';
+
+      currentItems = [{ desc: '', qty: 1, rate: 0 }];
+      renderItemRows();
+      updatePreview();
+      if (showNotification) showToast(i18n[currentLang].btnNewInvoice, 'info');
+    }
+
+    function addItemRow() {
+      currentItems.push({ desc: '', qty: 1, rate: 0 });
+      renderItemRows();
+      updatePreview();
+    }
+
+    function removeItemRow(index) {
+      if (currentItems.length === 1) {
+        currentItems[0] = { desc: '', qty: 1, rate: 0 };
+      } else {
+        currentItems.splice(index, 1);
+      }
+      renderItemRows();
+      updatePreview();
+    }
+
+    function updateItemField(index, field, value) {
+      if (field === 'qty' || field === 'rate') {
+        currentItems[index][field] = parseFloat(value) || 0;
+      } else {
+        currentItems[index][field] = value;
+      }
+      updatePreview();
+    }
+
+    function renderItemRows() {
+      const container = document.getElementById('items-container');
+      const dict = i18n[currentLang];
+      container.innerHTML = '';
+
+      currentItems.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 gap-2 items-center bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/70';
+
+        row.innerHTML = `
+          <div class="col-span-12 sm:col-span-6">
+            <input type="text" value="${escapeHtml(item.desc)}" oninput="updateItemField(${idx}, 'desc', this.value)"
+              placeholder="${dict.phItemDesc}"
+              class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+          <div class="col-span-4 sm:col-span-2">
+            <input type="number" min="0" step="any" dir="ltr" value="${item.qty}" oninput="updateItemField(${idx}, 'qty', this.value)"
+              placeholder="${dict.phQty}"
+              class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+          <div class="col-span-6 sm:col-span-3">
+            <input type="number" min="0" step="any" dir="ltr" value="${item.rate}" oninput="updateItemField(${idx}, 'rate', this.value)"
+              placeholder="${dict.phRate}"
+              class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-left focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+          <div class="col-span-2 sm:col-span-1 flex justify-end">
+            <button onclick="removeItemRow(${idx})" title="Remove" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function getInvoiceCalculations() {
+      const currency = document.getElementById('inv-currency').value;
+      const discountInput = Math.max(0, parseFloat(document.getElementById('inv-discount').value) || 0);
+      const discountType = document.getElementById('inv-discount-type').value;
+      const taxPercent = Math.max(0, parseFloat(document.getElementById('inv-tax').value) || 0);
+      const paid = Math.max(0, parseFloat(document.getElementById('inv-paid').value) || 0);
+
+      let subtotal = 0;
+      currentItems.forEach((item) => {
+        subtotal += (Number(item.qty) || 0) * (Number(item.rate) || 0);
+      });
+
+      const discountAmount = discountType === 'percent' ? (subtotal * discountInput) / 100 : discountInput;
+      const afterDiscount = Math.max(0, subtotal - discountAmount);
+      const taxAmount = (afterDiscount * taxPercent) / 100;
+      const grandTotal = Math.max(0, afterDiscount + taxAmount);
+      const balanceDue = Math.max(0, grandTotal - paid);
+
+      let status = 'unpaid';
+      if (grandTotal > 0 && balanceDue <= 0) status = 'paid';
+      else if (paid > 0 && balanceDue > 0) status = 'partial';
+
+      return {
+        currency,
+        subtotal,
+        discountInput,
+        discountType,
+        discountAmount,
+        taxPercent,
+        taxAmount,
+        grandTotal,
+        paid,
+        balanceDue,
+        status
+      };
+    }
+
+    function formatMoney(amount, currency) {
+      const num = Number(amount || 0);
+      const formatted = num.toLocaleString('en-US', {
+        minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+      return `${currency} ${formatted}`;
+    }
+
+    function updatePreview() {
+      const dict = i18n[currentLang];
+      const calc = getInvoiceCalculations();
+
+      // Business Info
+      document.getElementById('prev-biz-name').textContent = document.getElementById('biz-name').value.trim() || dict.defaultBizName;
+      document.getElementById('prev-biz-phone').textContent = document.getElementById('biz-phone').value.trim();
+      document.getElementById('prev-biz-address').textContent = document.getElementById('biz-address').value.trim();
+
+      // Meta & Client
+      document.getElementById('prev-inv-number').textContent = document.getElementById('inv-number').value.trim() || 'INV-1001';
+      document.getElementById('prev-inv-date').textContent = document.getElementById('inv-date').value || '';
+
+      const dueDate = document.getElementById('inv-due-date').value;
+      const dueDateRow = document.getElementById('prev-due-date-row');
+      if (dueDate) {
+        dueDateRow.classList.remove('hidden');
+        document.getElementById('prev-inv-due-date').textContent = dueDate;
+      } else {
+        dueDateRow.classList.add('hidden');
+      }
+
+      document.getElementById('prev-client-name').textContent = document.getElementById('client-name').value.trim() || '—';
+      document.getElementById('prev-client-phone').textContent = document.getElementById('client-phone').value.trim() || '—';
+
+      const clientAddr = document.getElementById('client-address').value.trim();
+      const prevClientAddr = document.getElementById('prev-client-address');
+      if (clientAddr) {
+        prevClientAddr.textContent = clientAddr;
+        prevClientAddr.classList.remove('hidden');
+      } else {
+        prevClientAddr.classList.add('hidden');
+      }
+
+      // Status Pill
+      const pill = document.getElementById('preview-status-pill');
+      if (calc.status === 'paid') {
+        pill.textContent = dict.statusPaid;
+        pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      } else if (calc.status === 'partial') {
+        pill.textContent = dict.statusPartial;
+        pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
+      } else {
+        pill.textContent = dict.statusUnpaid;
+        pill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      }
+
+      // Items Table
+      const tbody = document.getElementById('prev-items-tbody');
+      tbody.innerHTML = '';
+      currentItems.forEach((item) => {
+        const rowTotal = (Number(item.qty) || 0) * (Number(item.rate) || 0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 text-start font-medium text-slate-800">${escapeHtml(item.desc) || '—'}</td>
+          <td class="py-2.5 text-center text-slate-600" dir="ltr">${item.qty || 0}</td>
+          <td class="py-2.5 text-end text-slate-600" dir="ltr">${formatMoney(item.rate || 0, calc.currency)}</td>
+          <td class="py-2.5 text-end font-semibold text-slate-900" dir="ltr">${formatMoney(rowTotal, calc.currency)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Totals
+      document.getElementById('prev-subtotal').textContent = formatMoney(calc.subtotal, calc.currency);
+      document.getElementById('prev-grand-total').textContent = formatMoney(calc.grandTotal, calc.currency);
+      document.getElementById('prev-paid').textContent = formatMoney(calc.paid, calc.currency);
+      document.getElementById('prev-balance-due').textContent = formatMoney(calc.balanceDue, calc.currency);
+      document.getElementById('prev-header-due').textContent = formatMoney(calc.balanceDue, calc.currency);
+
+      // Discount Row
+      const discRow = document.getElementById('prev-discount-row');
+      if (calc.discountAmount > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('prev-discount-label').textContent =
+          calc.discountType === 'percent' ? `${dict.discountLabel} (${calc.discountInput}%)` : dict.discountLabel;
+        document.getElementById('prev-discount').textContent = `- ${formatMoney(calc.discountAmount, calc.currency)}`;
+      } else {
+        discRow.classList.add('hidden');
+      }
+
+      // Tax Row
+      const taxRow = document.getElementById('prev-tax-row');
+      if (calc.taxPercent > 0) {
+        taxRow.classList.remove('hidden');
+        document.getElementById('prev-tax-label').textContent = `${dict.taxLabel} (${calc.taxPercent}%)`;
+        document.getElementById('prev-tax').textContent = `+ ${formatMoney(calc.taxAmount, calc.currency)}`;
+      } else {
+        taxRow.classList.add('hidden');
+      }
+
+      // Payment Details Box in Preview
+      const payBox = document.getElementById('prev-payment-box');
+      const payList = document.getElementById('prev-payment-list');
+      payList.innerHTML = '';
+      let activeMethods = 0;
+
+      if (paymentConfig.jc?.enabled && (paymentConfig.jc.number || paymentConfig.jc.title)) {
+        activeMethods++;
+        payList.innerHTML += `
+          <div class="bg-white rounded-lg p-2.5 border border-rose-200/70">
+            <span class="font-extrabold text-rose-700 block">JazzCash</span>
+            <span class="text-slate-700 font-semibold block" dir="ltr">${escapeHtml(paymentConfig.jc.number)}</span>
+            ${paymentConfig.jc.title ? `<span class="text-slate-500 text-[11px] block">${escapeHtml(paymentConfig.jc.title)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      if (paymentConfig.ep?.enabled && (paymentConfig.ep.number || paymentConfig.ep.title)) {
+        activeMethods++;
+        payList.innerHTML += `
+          <div class="bg-white rounded-lg p-2.5 border border-emerald-200/70">
+            <span class="font-extrabold text-emerald-700 block">EasyPaisa</span>
+            <span class="text-slate-700 font-semibold block" dir="ltr">${escapeHtml(paymentConfig.ep.number)}</span>
+            ${paymentConfig.ep.title ? `<span class="text-slate-500 text-[11px] block">${escapeHtml(paymentConfig.ep.title)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      if (paymentConfig.bank?.enabled && (paymentConfig.bank.iban || paymentConfig.bank.bankName)) {
+        activeMethods++;
+        payList.innerHTML += `
+          <div class="bg-white rounded-lg p-2.5 border border-slate-200 sm:col-span-2">
+            <span class="font-extrabold text-slate-800 block">${escapeHtml(paymentConfig.bank.bankName || 'Bank Account')}</span>
+            <span class="text-slate-700 font-semibold block break-all" dir="ltr">${escapeHtml(paymentConfig.bank.iban)}</span>
+            ${paymentConfig.bank.title ? `<span class="text-slate-500 text-[11px] block">${escapeHtml(paymentConfig.bank.title)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      if (activeMethods > 0) payBox.classList.remove('hidden');
+      else payBox.classList.add('hidden');
+
+      // Footer Note
+      const customNote = document.getElementById('inv-note').value.trim();
+      document.getElementById('prev-footer-note').textContent = customNote || dict.thankYouNote;
+    }
+
+    // =========================================================================
+    // 8. SAVE TO KHATA, PDF EXPORT & WHATSAPP SHARE
+    // =========================================================================
+    function saveToKhata() {
+      const dict = i18n[currentLang];
+      const clientName = document.getElementById('client-name').value.trim();
+      if (!clientName) {
+        showToast(dict.toastNeedClient, 'error');
+        document.getElementById('client-name').focus();
+        return;
+      }
+
+      const invNumber = document.getElementById('inv-number').value.trim() || generateNextInvoiceNumber();
+      const calc = getInvoiceCalculations();
+
+      const record = {
+        id: 'inv-' + Date.now(),
+        invoiceNumber: invNumber,
+        date: document.getElementById('inv-date').value || new Date().toISOString().split('T')[0],
+        dueDate: document.getElementById('inv-due-date').value || '',
+        clientName,
+        clientPhone: document.getElementById('client-phone').value.trim(),
+        clientAddress: document.getElementById('client-address').value.trim(),
+        currency: calc.currency,
+        items: JSON.parse(JSON.stringify(currentItems)),
+        discount: calc.discountInput,
+        discountType: calc.discountType,
+        taxPercent: calc.taxPercent,
+        subtotal: calc.subtotal,
+        grandTotal: calc.grandTotal,
+        paid: calc.paid,
+        balanceDue: calc.balanceDue,
+        note: document.getElementById('inv-note').value.trim(),
+        status: calc.status
+      };
+
+      const existingIdx = khataRecords.findIndex((r) => r.invoiceNumber === invNumber);
+      if (existingIdx >= 0) {
+        record.id = khataRecords[existingIdx].id;
+        khataRecords[existingIdx] = record;
+      } else {
+        khataRecords.unshift(record);
+      }
+
+      persistKhataRecords();
+      renderKhataTable();
+      showToast(dict.toastSaved, 'success');
+    }
+
+    function downloadPDF() {
+      const dict = i18n[currentLang];
+      const element = document.getElementById('invoice-preview');
+      const invNum = document.getElementById('inv-number').value.trim() || 'Invoice';
+      showToast(dict.toastPDF, 'info');
+
+      const opt = {
+        margin: 8,
+        filename: `${invNum}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      try {
+        html2pdf().set(opt).from(element).save();
+      } catch (err) {
+        console.error('PDF export failed:', err);
+        window.print();
+      }
+    }
+
+    function cleanPhoneNumber(phone) {
+      return String(phone || '').replace(/[^\d]/g, '');
+    }
+
+    function sendCurrentOnWhatsApp() {
+      const dict = i18n[currentLang];
+      const phone = cleanPhoneNumber(document.getElementById('client-phone').value);
+      if (!phone) {
+        showToast(dict.toastNeedPhone, 'error');
+        document.getElementById('client-phone').focus();
+        return;
+      }
+
+      const bizName = document.getElementById('biz-name').value.trim() || dict.defaultBizName;
+      const invNo = document.getElementById('inv-number').value.trim();
+      const clientName = document.getElementById('client-name').value.trim() || '';
+      const calc = getInvoiceCalculations();
+      const paymentText = getActivePaymentLinesForWhatsApp();
+
+      const itemsList = currentItems
+        .filter((i) => i.desc.trim() !== '')
+        .map((i) => `• ${i.desc} (${i.qty} x ${formatMoney(i.rate, calc.currency)}) = ${formatMoney(i.qty * i.rate, calc.currency)}`)
+        .join('\n');
+
+      let msg = '';
+      if (currentLang === 'ur') {
+        msg = `السلام علیکم ${clientName}،\n\n*${bizName}* کی طرف سے آپ کی انوائس کی تفصیل:\n📄 انوائس نمبر: *${invNo}*\n\n${itemsList ? itemsList + '\n\n' : ''}💰 کل رقم: *${formatMoney(calc.grandTotal, calc.currency)}*\n✅ وصول شدہ: *${formatMoney(calc.paid, calc.currency)}*\n⏳ بقایا رقم: *${formatMoney(calc.balanceDue, calc.currency)}*\n${paymentText}\nشکریہ!\n_Powered by HisabKitab_`;
+      } else {
+        msg = `Hello ${clientName},\n\nHere is your invoice summary from *${bizName}*:\n📄 Invoice #: *${invNo}*\n\n${itemsList ? itemsList + '\n\n' : ''}💰 Grand Total: *${formatMoney(calc.grandTotal, calc.currency)}*\n✅ Amount Paid: *${formatMoney(calc.paid, calc.currency)}*\n⏳ Balance Due: *${formatMoney(calc.balanceDue, calc.currency)}*\n${paymentText}\nThank you!\n_Powered by HisabKitab_`;
+      }
+
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // =========================================================================
+    // 9. KHATA / LEDGER DASHBOARD
+    // =========================================================================
+    function setKhataFilter(filter) {
+      khataFilter = filter;
+      ['all', 'pending', 'paid'].forEach((f) => {
+        const btn = document.getElementById(`filter-${f}`);
+        btn.className =
+          f === filter
+            ? 'filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition-all'
+            : 'filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+      });
+      renderKhataTable();
+    }
+
+    function formatCurrencyTotals(totalsObj) {
+      const entries = Object.entries(totalsObj).filter(([, val]) => val > 0);
+      if (entries.length === 0) return 'PKR 0';
+      return entries.map(([curr, val]) => `<div>${formatMoney(val, curr)}</div>`).join('');
+    }
+
+    function updateSummaryCards() {
+      const billed = {};
+      const received = {};
+      const pending = {};
+
+      khataRecords.forEach((r) => {
+        const c = r.currency || 'PKR';
+        billed[c] = (billed[c] || 0) + (Number(r.grandTotal) || 0);
+        received[c] = (received[c] || 0) + (Number(r.paid) || 0);
+        pending[c] = (pending[c] || 0) + (Number(r.balanceDue) || 0);
+      });
+
+      document.getElementById('stat-total-billed').innerHTML = formatCurrencyTotals(billed);
+      document.getElementById('stat-total-received').innerHTML = formatCurrencyTotals(received);
+      document.getElementById('stat-total-pending').innerHTML = formatCurrencyTotals(pending);
+    }
+
+    function renderKhataTable() {
+      updateSummaryCards();
+      const dict = i18n[currentLang];
+      const query = (document.getElementById('khata-search').value || '').toLowerCase().trim();
+
+      const filtered = khataRecords.filter((rec) => {
+        const isPaid = rec.status === 'paid' || rec.balanceDue <= 0;
+        const matchesFilter =
+          khataFilter === 'all' ||
+          (khataFilter === 'paid' && isPaid) ||
+          (khataFilter === 'pending' && !isPaid);
+        const matchesSearch =
+          !query ||
+          (rec.clientName || '').toLowerCase().includes(query) ||
+          (rec.invoiceNumber || '').toLowerCase().includes(query);
+        return matchesFilter && matchesSearch;
+      });
+
+      const tbody = document.getElementById('khata-tbody');
+      const emptyState = document.getElementById('khata-empty-state');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach((rec) => {
+        const isPaid = rec.status === 'paid' || rec.balanceDue <= 0;
+        const isPartial = !isPaid && rec.paid > 0;
+        const badgeClass = isPaid
+          ? 'bg-emerald-100 text-emerald-800'
+          : isPartial
+          ? 'bg-sky-100 text-sky-800'
+          : 'bg-amber-100 text-amber-800';
+        const badgeText = isPaid ? dict.statusPaid : isPartial ? dict.statusPartial : dict.statusUnpaid;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition-colors';
+        tr.innerHTML = `
+          <td class="px-5 py-4 whitespace-nowrap">
+            <div class="font-bold text-slate-900" dir="ltr">${escapeHtml(rec.invoiceNumber)}</div>
+            <div class="text-xs text-slate-400" dir="ltr">${escapeHtml(rec.date)}</div>
+          </td>
+          <td class="px-5 py-4">
+            <div class="font-semibold text-slate-800">${escapeHtml(rec.clientName)}</div>
+            <div class="text-xs text-slate-400" dir="ltr">${escapeHtml(rec.clientPhone || '—')}</div>
+          </td>
+          <td class="px-5 py-4 text-end font-semibold text-slate-900 whitespace-nowrap" dir="ltr">
+            ${formatMoney(rec.grandTotal, rec.currency)}
+          </td>
+          <td class="px-5 py-4 text-end font-semibold text-emerald-700 whitespace-nowrap" dir="ltr">
+            ${formatMoney(rec.paid, rec.currency)}
+          </td>
+          <td class="px-5 py-4 text-end font-bold ${isPaid ? 'text-slate-400' : 'text-amber-600'} whitespace-nowrap" dir="ltr">
+            ${formatMoney(rec.balanceDue, rec.currency)}
+          </td>
+          <td class="px-5 py-4 text-center whitespace-nowrap">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${badgeText}</span>
+          </td>
+          <td class="px-5 py-4 whitespace-nowrap">
+            <div class="flex items-center justify-center gap-1.5">
+              ${!isPaid ? `<button onclick="markRecordPaid('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-all">${dict.btnMarkPaid}</button>` : ''}
+              ${!isPaid ? `<button onclick="sendWhatsAppReminder('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 text-emerald-800 text-xs font-bold transition-all">${dict.btnReminder}</button>` : ''}
+              <button onclick="loadRecordIntoEditor('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all">${dict.btnView}</button>
+              <button onclick="openDeleteModal('${rec.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition-all">${dict.btnDelete}</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function markRecordPaid(id) {
+      const idx = khataRecords.findIndex((r) => r.id === id);
+      if (idx === -1) return;
+      khataRecords[idx].paid = khataRecords[idx].grandTotal;
+      khataRecords[idx].balanceDue = 0;
+      khataRecords[idx].status = 'paid';
+      persistKhataRecords();
+      renderKhataTable();
+      showToast(i18n[currentLang].toastMarkedPaid, 'success');
+    }
+
+    function sendWhatsAppReminder(id) {
+      const dict = i18n[currentLang];
+      const rec = khataRecords.find((r) => r.id === id);
+      if (!rec) return;
+
+      const phone = cleanPhoneNumber(rec.clientPhone);
+      if (!phone) {
+        showToast(dict.toastNeedPhone, 'error');
+        return;
+      }
+
+      const bizName = document.getElementById('biz-name').value.trim() || dict.defaultBizName;
+      const paymentText = getActivePaymentLinesForWhatsApp();
+      let msg = '';
+
+      if (currentLang === 'ur') {
+        msg = `السلام علیکم ${rec.clientName}،\n\n*${bizName}* کی طرف سے ادائیگی کی یاد دہانی:\nآپ کی انوائس *${rec.invoiceNumber}* کی بقایا رقم *${formatMoney(rec.balanceDue, rec.currency)}* واجب الادا ہے۔ براہ کرم سہولت کے مطابق ادائیگی کر دیں۔\n${paymentText}\nشکریہ!`;
+      } else {
+        msg = `Hello ${rec.clientName},\n\nPolite payment reminder from *${bizName}*:\nYour invoice *${rec.invoiceNumber}* has a pending balance of *${formatMoney(rec.balanceDue, rec.currency)}*. Kindly clear the dues at your earliest convenience.\n${paymentText}\nThank you!`;
+      }
+
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function loadRecordIntoEditor(id) {
+      const rec = khataRecords.find((r) => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('inv-number').value = rec.invoiceNumber;
+      document.getElementById('inv-date').value = rec.date;
+      document.getElementById('inv-due-date').value = rec.dueDate || '';
+      document.getElementById('client-name').value = rec.clientName;
+      document.getElementById('client-phone').value = rec.clientPhone || '';
+      document.getElementById('client-address').value = rec.clientAddress || '';
+      document.getElementById('inv-currency').value = rec.currency || 'PKR';
+      document.getElementById('inv-discount').value = rec.discount || 0;
+      document.getElementById('inv-discount-type').value = rec.discountType || 'fixed';
+      document.getElementById('inv-tax').value = rec.taxPercent || 0;
+      document.getElementById('inv-paid').value = rec.paid || 0;
+      document.getElementById('inv-note').value = rec.note || '';
+
+      currentItems = JSON.parse(JSON.stringify(rec.items || [{ desc: '', qty: 1, rate: 0 }]));
+      renderItemRows();
+      updatePreview();
+      switchTab('invoice');
+      showToast(i18n[currentLang].toastLoaded, 'info');
+    }
+
+    function openDeleteModal(id) {
+      pendingDeleteId = id;
+      const modal = document.getElementById('delete-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      const modal = document.getElementById('delete-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeleteRecord() {
+      if (!pendingDeleteId) return;
+      khataRecords = khataRecords.filter((r) => r.id !== pendingDeleteId);
+      persistKhataRecords();
+      renderKhataTable();
+      closeDeleteModal();
+      showToast(i18n[currentLang].toastDeleted, 'info');
+    }
+
+    // =========================================================================
+    // 10. UTILITIES (TOASTS & HTML ESCAPING)
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+
+      toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
