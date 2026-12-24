@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hisabkitab-pro-v2';
+const CACHE_NAME = 'hisabkitab-pro-v3';
 const APP_SHELL = [
   '/',
   '/manifest.json',
@@ -63,6 +63,8 @@ self.addEventListener('fetch', (event) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/_next/webpack-hmr')) return;
+  // Strictly network-only for all API routes (never cache Voice Agent or server APIs)
+  if (url.pathname.startsWith('/api/')) return;
 
   // Network-first for HTML navigations so users get fresh updates while still loading offline
   if (request.mode === 'navigate') {

@@ -217,6 +217,49 @@ export interface TranslationDict {
   lastBackupLabel: string;
   lastBackupNever: string;
 
+  // Voice Khata Agent (وائس منشی)
+  voiceFabLabel: string;
+  voiceModalTitle: string;
+  voiceModalSubtitle: string;
+  voiceTapToSpeak: string;
+  voiceListening: string;
+  voiceExampleHintShop: string;
+  voiceExampleHintAgri: string;
+  voiceExampleHintFreelancer: string;
+  voiceStopAndAnalyze: string;
+  voiceProcessing: string;
+  voiceProcessingHint: string;
+  voiceRecordAgain: string;
+  voiceOfflineError: string;
+  voiceMicDenied: string;
+  voiceMicUnsupported: string;
+  voiceGenericError: string;
+  voiceTranscriptLabel: string;
+  voiceSummaryLabel: string;
+  voiceReviewTitle: string;
+  voiceReviewNotice: string;
+  voiceIntentInvoice: string;
+  voiceIntentPayment: string;
+  voiceIntentUnknown: string;
+  voiceUnknownDesc: string;
+  voiceRateMissingBadge: string;
+  voiceRateCatalogBadge: string;
+  voiceRateSpokenBadge: string;
+  voiceMissingRateWarning: string;
+  voiceCreditBadge: string;
+  voiceCashBadge: string;
+  voiceSaveAndWhatsApp: string;
+  voiceSaveOnly: string;
+  voiceEditInBuilder: string;
+  voiceSelectOpenBill: string;
+  voiceNoOpenBills: string;
+  voiceConfirmWasooliWhatsApp: string;
+  voiceConfirmWasooliOnly: string;
+  voiceContinueManually: string;
+  voiceMaxDurationHint: string;
+  toastVoiceDraftLoaded: string;
+  toastVoiceInvoiceSaved: string;
+
   // Settings
   settingsTitle: string;
   settingsSubtitle: string;
@@ -472,6 +515,48 @@ export const i18n: Record<Language, TranslationDict> = {
     backupReminderDismiss: 'بند کریں',
     lastBackupLabel: 'آخری بیک اپ:',
     lastBackupNever: 'ابھی تک نہیں لیا گیا',
+
+    voiceFabLabel: 'بول کر بل بنائیں',
+    voiceModalTitle: 'وائس منشی — بول کر کھاتہ درج کریں',
+    voiceModalSubtitle: 'اردو، پنجابی یا انگریزی میں بل یا وصولی بولیں — تصدیق کے بعد محفوظ ہوگا',
+    voiceTapToSpeak: 'بولنے کے لیے مائیک دبائیں',
+    voiceListening: 'آپ کی آواز ریکارڈ ہو رہی ہے...',
+    voiceExampleHintShop: 'مثال: "احمد کا بل، 5 کلو چینی اور 2 پیک کوکنگ آئل، 1000 نقد دیے"',
+    voiceExampleHintAgri: 'مثال: "حاجی اکرم کا کھاتہ، 5 بوری ڈی اے پی فصل ادھار، 5000 نقد دیے"',
+    voiceExampleHintFreelancer: 'مثال: "سارہ کے لیے ویب ڈیزائن پروجیکٹ 300 ڈالر، 150 بینک میں وصول"',
+    voiceStopAndAnalyze: 'روکیں اور سمجھیں',
+    voiceProcessing: 'وائس منشی آپ کا بیان سمجھ رہا ہے...',
+    voiceProcessingHint: 'آئٹمز، ریٹ اور کھاتہ دار کی تفصیل تیار کی جا رہی ہے',
+    voiceRecordAgain: 'دوبارہ بولیں',
+    voiceOfflineError: 'وائس ایجنٹ کے لیے انٹرنیٹ درکار ہے۔ آپ آف لائن مینول بلنگ جاری رکھ سکتے ہیں۔',
+    voiceMicDenied: 'مائیکروفون کی اجازت نہیں ملی۔ براہ کرم براؤزر سیٹنگز میں مائیک فعال کریں۔',
+    voiceMicUnsupported: 'اس براؤزر میں وائس ریکارڈنگ سپورٹ نہیں ہے۔',
+    voiceGenericError: 'آواز سمجھنے میں مسئلہ آیا۔ براہ کرم دوبارہ کوشش کریں یا مینول درج کریں۔',
+    voiceTranscriptLabel: 'آپ نے فرمایا (Transcript)',
+    voiceSummaryLabel: 'خلاصہ',
+    voiceReviewTitle: 'محفوظ کرنے سے پہلے تصدیق کریں',
+    voiceReviewNotice: 'کوئی بھی بل یا واٹس ایپ آپ کی تصدیق کے بغیر محفوظ یا ارسال نہیں ہوتا۔',
+    voiceIntentInvoice: 'نیا بل / انوائس',
+    voiceIntentPayment: 'وصولی (Payment)',
+    voiceIntentUnknown: 'وضاحت درکار ہے',
+    voiceUnknownDesc: 'معذرت، بل یا وصولی کی واضح تفصیل نہیں ملی۔ براہ کرم دوبارہ بولیں یا مینول بل بنائیں۔',
+    voiceRateMissingBadge: 'ریٹ درج کریں',
+    voiceRateCatalogBadge: 'کیٹلاگ ریٹ',
+    voiceRateSpokenBadge: 'بولا گیا ریٹ',
+    voiceMissingRateWarning: 'جن آئٹمز کا ریٹ غائب ہے وہ پیلے رنگ میں نمایاں ہیں — محفوظ کرنے سے پہلے ریٹ درج کریں۔',
+    voiceCreditBadge: 'ادھار / فصل کریڈٹ',
+    voiceCashBadge: 'نقد (Cash)',
+    voiceSaveAndWhatsApp: 'محفوظ کریں اور واٹس ایپ بھیجیں',
+    voiceSaveOnly: 'صرف کھاتہ محفوظ کریں',
+    voiceEditInBuilder: 'بل ایڈیٹر میں کھولیں',
+    voiceSelectOpenBill: 'وصولی کے لیے بقایا بل منتخب کریں',
+    voiceNoOpenBills: 'اس وقت کوئی بقایا (ادھار) بل موجود نہیں۔',
+    voiceConfirmWasooliWhatsApp: 'وصولی محفوظ کریں اور واٹس ایپ رسید بھیجیں',
+    voiceConfirmWasooliOnly: 'صرف وصولی محفوظ کریں',
+    voiceContinueManually: 'مینول بل جاری رکھیں',
+    voiceMaxDurationHint: 'زیادہ سے زیادہ 30 سیکنڈ',
+    toastVoiceDraftLoaded: 'وائس بل ایڈیٹر میں لوڈ ہو گیا — اب مزید تبدیلی یا PDF بنائیں۔',
+    toastVoiceInvoiceSaved: 'وائس انوائس کھاتہ میں محفوظ ہو گئی!',
 
     settingsTitle: 'سیٹنگز اور کاروباری موڈ',
     settingsSubtitle: 'موڈ، کیٹلاگ، ادائیگی کی تفصیلات اور ڈیٹا بیک اپ کا انتظام کریں',
@@ -746,6 +831,48 @@ export const i18n: Record<Language, TranslationDict> = {
     lastBackupLabel: 'Last backup:',
     lastBackupNever: 'Never exported yet',
 
+    voiceFabLabel: 'Speak Bill',
+    voiceModalTitle: 'Voice Khata Agent (Voice Munshi)',
+    voiceModalSubtitle: 'Speak a bill or payment in Urdu, Punjabi, or English — review before saving',
+    voiceTapToSpeak: 'Tap mic to speak',
+    voiceListening: 'Listening to your voice...',
+    voiceExampleHintShop: 'Example: "Ahmad bill, 5 kg sugar and 2 packs oil, paid 1000 cash"',
+    voiceExampleHintAgri: 'Example: "Haji Akram khata, 5 bori DAP on harvest credit, paid 5000 cash"',
+    voiceExampleHintFreelancer: 'Example: "Sarah web design project 300 USD, received 150 via bank"',
+    voiceStopAndAnalyze: 'Stop & Parse',
+    voiceProcessing: 'Understanding your voice entry...',
+    voiceProcessingHint: 'Matching customer, items, units, and rates from your catalog',
+    voiceRecordAgain: 'Record Again',
+    voiceOfflineError: 'Voice Agent requires an internet connection. Manual billing continues working offline.',
+    voiceMicDenied: 'Microphone permission was denied. Please allow mic access in browser settings.',
+    voiceMicUnsupported: 'Voice recording is not supported in this browser.',
+    voiceGenericError: 'Could not parse voice entry. Please try again or enter manually.',
+    voiceTranscriptLabel: 'Transcript',
+    voiceSummaryLabel: 'Summary',
+    voiceReviewTitle: 'Review & Confirm',
+    voiceReviewNotice: 'Nothing is saved or sent on WhatsApp until you confirm with 1 tap.',
+    voiceIntentInvoice: 'New Bill / Invoice',
+    voiceIntentPayment: 'Payment Received (Wasooli)',
+    voiceIntentUnknown: 'Needs Clarification',
+    voiceUnknownDesc: 'Could not detect a clear bill or payment. Please record again or switch to manual entry.',
+    voiceRateMissingBadge: 'Enter Rate',
+    voiceRateCatalogBadge: 'Catalog Rate',
+    voiceRateSpokenBadge: 'Spoken Rate',
+    voiceMissingRateWarning: 'Items with missing rates are highlighted in amber — enter a rate before saving.',
+    voiceCreditBadge: 'Credit / Udhaar',
+    voiceCashBadge: 'Cash',
+    voiceSaveAndWhatsApp: 'Save & Send WhatsApp',
+    voiceSaveOnly: 'Save to Khata Only',
+    voiceEditInBuilder: 'Edit in Full Builder',
+    voiceSelectOpenBill: 'Select open bill for Wasooli',
+    voiceNoOpenBills: 'No unpaid or partial bills found in Khata.',
+    voiceConfirmWasooliWhatsApp: 'Confirm Wasooli & Send WhatsApp Receipt',
+    voiceConfirmWasooliOnly: 'Confirm Wasooli Only',
+    voiceContinueManually: 'Continue Manually',
+    voiceMaxDurationHint: 'Max 30 seconds',
+    toastVoiceDraftLoaded: 'Voice entry loaded into Invoice Builder.',
+    toastVoiceInvoiceSaved: 'Voice invoice saved to Khata!',
+
     settingsTitle: 'Settings & Business Mode',
     settingsSubtitle: 'Manage mode, quick catalog, payment methods, and local backups',
     settingsModeTitle: 'Business Mode Switcher',
@@ -1002,4 +1129,47 @@ export function buildWhatsAppCustomerStatement(params: {
   }
 
   return `Hello ${clientName},\n\nAccount summary from *${bizName}*:\n📄 Pending Bills: *${invList}*\n🧾 Total Billed: *${billedText}*\n✅ Total Received: *${receivedText}*\n⏳ Total Balance Due: *${dueText}*\n\nKindly clear the pending balance at your earliest convenience.\n${paymentText}\nThank you!\n_${dict.poweredByText}_`;
+}
+
+export function buildWhatsAppPaymentReceipt(params: {
+  lang: Language;
+  bizName: string;
+  clientName: string;
+  invoiceNumber: string;
+  amountPaidNow: number;
+  methodLabel: string;
+  currency: CurrencyCode;
+  newTotalPaid: number;
+  newBalanceDue: number;
+}): string {
+  const {
+    lang,
+    bizName,
+    clientName,
+    invoiceNumber,
+    amountPaidNow,
+    methodLabel,
+    currency,
+    newTotalPaid,
+    newBalanceDue,
+  } = params;
+  const dict = i18n[lang];
+
+  if (lang === 'ur') {
+    return `السلام علیکم ${clientName}،\n\n*${bizName}* کی طرف سے وصولی کی رسید:\n📄 بل نمبر: *${invoiceNumber}*\n💵 آج وصول شدہ رقم: *${formatMoney(
+      amountPaidNow,
+      currency
+    )}* (${methodLabel})\n✅ کل وصولی: *${formatMoney(
+      newTotalPaid,
+      currency
+    )}*\n⏳ بقایا رقم: *${formatMoney(newBalanceDue, currency)}*\n\nشکریہ!\n_${dict.poweredByText}_`;
+  }
+
+  return `Hello ${clientName},\n\nPayment receipt from *${bizName}*:\n📄 Invoice #: *${invoiceNumber}*\n💵 Amount Received: *${formatMoney(
+    amountPaidNow,
+    currency
+  )}* (${methodLabel})\n✅ Total Paid: *${formatMoney(
+    newTotalPaid,
+    currency
+  )}*\n⏳ Remaining Balance: *${formatMoney(newBalanceDue, currency)}*\n\nThank you!\n_${dict.poweredByText}_`;
 }

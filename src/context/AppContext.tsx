@@ -8,12 +8,14 @@ import type {
   BusinessMode,
   BusinessProfile,
   CatalogItem,
+  CropSeasonId,
   InvoiceDraft,
   InvoiceItem,
   InvoicePayment,
   InvoiceRecord,
   Language,
   PaymentConfig,
+  PaymentMethod,
   PrintFormat,
   ToastMessage,
 } from '@/types';
@@ -149,6 +151,25 @@ interface AppContextValue {
   removeDraftItem: (index: number) => void;
   resetDraft: (notify?: boolean) => void;
   saveDraftToKhata: () => boolean;
+  createInvoiceFromVoice: (params: {
+    clientName: string;
+    clientPhone: string;
+    items: InvoiceItem[];
+    isCredit: boolean;
+    cropSeason?: CropSeasonId;
+    paidAmount: number;
+    paymentMethod: PaymentMethod;
+    note?: string;
+  }) => InvoiceRecord;
+  loadVoiceDraftIntoEditor: (params: {
+    clientName: string;
+    clientPhone: string;
+    items: InvoiceItem[];
+    isCredit: boolean;
+    cropSeason?: CropSeasonId;
+    paidAmount: number;
+    note?: string;
+  }) => void;
   loadInvoiceIntoEditor: (id: string) => void;
   recordInvoicePayment: (invoiceId: string, payment: Omit<InvoicePayment, 'id'>) => boolean;
   markInvoicePaid: (id: string) => void;
@@ -529,6 +550,131 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, [draft, invoices, lang, profile.mode, showToast]);
 
+  const createInvoiceFromVoice = useCallback(
+    (params: {
+      clientName: string;
+      clientPhone: string;
+      items: InvoiceItem[];
+      isCredit: boolean;
+      cropSeason?: CropSeasonId;
+      paidAmount: number;
+      paymentMethod: PaymentMethod;
+      note?: string;
+    }): InvoiceRecord => {
+      const today = new Date().toISOString().split('T')[0];
+      const nowIso = new Date().toISOString();
+      const invNumber = generateNextInvoiceNumber(invoices);
+      const safeItems =
+        params.items.length > 0 ? params.items : [makeEmptyItem(profile.mode)];
+      const safePaid = Math.max(0, Number(params.paidAmount) || 0);
+      const currency =
+        profile.mode === 'freelancer' ? profile.defaultCurrency : 'PKR';
+
+      const voiceDraft: InvoiceDraft = {
+        invoiceNumber: invNumber,
+        date: today,
+        dueDate: '',
+        clientName: params.clientName.trim(),
+        clientPhone: params.clientPhone.trim(),
+        clientAddress: '',
+        currency,
+        mode: profile.mode,
+        agriRateType: params.isCredit ? 'credit' : 'cash',
+        cropSeason: params.cropSeason || profile.defaultCropSeason || 'wheat_rabi_2026',
+        items: safeItems.map((i) => ({ ...i })),
+        discount: 0,
+        discountType: 'fixed',
+        taxPercent: 0,
+        paid: safePaid,
+        note: (params.note || '').trim(),
+      };
+
+      const calc = calculateInvoice(voiceDraft);
+      const initialPayments: InvoicePayment[] =
+        safePaid > 0
+          ? [
+              {
+                id: `pay-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                amount: Number(safePaid.toFixed(2)),
+                date: today,
+                method: params.paymentMethod || 'cash',
+                note: (params.note || '').trim(),
+              },
+            ]
+          : [];
+
+      const record: InvoiceRecord = {
+        ...voiceDraft,
+        id: `inv-${Date.now()}`,
+        payments: initialPayments,
+        subtotal: calc.subtotal,
+        discountAmount: calc.discountAmount,
+        taxAmount: calc.taxAmount,
+        grandTotal: calc.grandTotal,
+        paid: calc.paid,
+        balanceDue: calc.balanceDue,
+        status: calc.status,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const nextInvoices = [record, ...invoices];
+      setInvoices(nextInvoices);
+      storageRepo.saveInvoices(nextInvoices);
+      setDraft((prev) =>
+        prev.clientName.trim() === '' && prev.items.every((i) => !i.desc.trim())
+          ? createFreshDraft(profile, nextInvoices)
+          : prev
+      );
+      showToast(i18n[lang].toastVoiceInvoiceSaved, 'success');
+      return record;
+    },
+    [invoices, lang, profile, showToast]
+  );
+
+  const loadVoiceDraftIntoEditor = useCallback(
+    (params: {
+      clientName: string;
+      clientPhone: string;
+      items: InvoiceItem[];
+      isCredit: boolean;
+      cropSeason?: CropSeasonId;
+      paidAmount: number;
+      note?: string;
+    }) => {
+      const today = new Date().toISOString().split('T')[0];
+      const invNumber = generateNextInvoiceNumber(invoices);
+      const safeItems =
+        params.items.length > 0 ? params.items : [makeEmptyItem(profile.mode)];
+      const safePaid = Math.max(0, Number(params.paidAmount) || 0);
+      const currency =
+        profile.mode === 'freelancer' ? profile.defaultCurrency : 'PKR';
+
+      setDraft({
+        invoiceNumber: invNumber,
+        date: today,
+        dueDate: '',
+        clientName: params.clientName.trim(),
+        clientPhone: params.clientPhone.trim(),
+        clientAddress: '',
+        currency,
+        mode: profile.mode,
+        agriRateType: params.isCredit ? 'credit' : 'cash',
+        cropSeason: params.cropSeason || profile.defaultCropSeason || 'wheat_rabi_2026',
+        items: safeItems.map((i) => ({ ...i })),
+        discount: 0,
+        discountType: 'fixed',
+        taxPercent: 0,
+        paid: safePaid,
+        payments: [],
+        note: (params.note || '').trim(),
+      });
+      setActiveTab('invoice');
+      showToast(i18n[lang].toastVoiceDraftLoaded, 'info');
+    },
+    [invoices, lang, profile, showToast]
+  );
+
   const loadInvoiceIntoEditor = useCallback(
     (id: string) => {
       const rec = invoices.find((r) => r.id === id);
@@ -760,6 +906,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     removeDraftItem,
     resetDraft,
     saveDraftToKhata,
+    createInvoiceFromVoice,
+    loadVoiceDraftIntoEditor,
     loadInvoiceIntoEditor,
     recordInvoicePayment,
     markInvoicePaid,

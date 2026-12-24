@@ -191,3 +191,38 @@ export interface AppPersistedState {
   invoices: InvoiceRecord[];
   lastBackupAt: string | null;
 }
+
+export type VoiceIntent = 'create_invoice' | 'record_payment' | 'unknown';
+
+export type VoiceRateSource = 'spoken' | 'catalog' | 'missing';
+
+export interface VoiceKhataItem {
+  name: string;
+  qty: number;
+  unit: string;
+  rate: number | null;
+  rateSource: VoiceRateSource;
+}
+
+export interface VoiceKhataResponse {
+  intent: VoiceIntent;
+  transcript: string;
+  summaryUrdu: string;
+  summaryEnglish: string;
+  customerName: string;
+  matchedCustomerPhone: string | null;
+  isCredit: boolean;
+  cropSeason: string | null;
+  items: VoiceKhataItem[];
+  paidAmount: number;
+  paymentMethod: PaymentMethod;
+  notes: string | null;
+  missingFields: string[];
+}
+
+export interface VoiceKhataApiError {
+  error: string;
+  errorUr: string;
+  errorEn: string;
+  code: string;
+}

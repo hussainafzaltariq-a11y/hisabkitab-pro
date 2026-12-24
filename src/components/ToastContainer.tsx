@@ -11,7 +11,7 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
-      className="no-print fixed bottom-20 md:bottom-5 inset-x-4 sm:inset-x-auto sm:end-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm sm:w-auto"
+      className="no-print fixed bottom-36 md:bottom-20 inset-x-4 sm:inset-x-auto sm:end-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm sm:w-auto"
     >
       {toasts.map((toast) => {
         const colorClass =
